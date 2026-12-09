@@ -1,0 +1,9 @@
+[Unit]
+Description=ATLAS scholarship hunt, Sundays 3 AM Utah time
+
+[Timer]
+OnCalendar=Sun *-*-* 03:00:00 America/Denver
+Persistent=true
+
+[Install]
+WantedBy=timers.target

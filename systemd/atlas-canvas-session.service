@@ -1,0 +1,12 @@
+[Unit]
+Description=ATLAS Canvas data fetch (grades, submissions, announcements, inbox)
+After=network-online.target
+
+[Service]
+EnvironmentFile=-%h/Desktop/ATLAS/config/atlas.env
+Type=oneshot
+WorkingDirectory=%h/Desktop/ATLAS/bot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 %h/Desktop/ATLAS/bot/canvas_session.py
+TimeoutStartSec=6min

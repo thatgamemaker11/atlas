@@ -1,0 +1,16 @@
+[Unit]
+Description=ATLAS Telegram bot (headless Claude Code)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Desktop/ATLAS
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 -I %h/Desktop/ATLAS/bot/atlas_bot.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

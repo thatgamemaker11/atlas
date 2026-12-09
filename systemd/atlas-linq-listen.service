@@ -1,0 +1,14 @@
+[Unit]
+Description=Linq webhook relay for ATLAS (forwards incoming iMessages to localhost)
+After=network-online.target atlas-linq.service
+
+[Service]
+Type=simple
+Environment=PATH=%h/.npm-global/bin:/usr/local/bin:/usr/bin:/bin
+StandardInput=null
+ExecStart=%h/.npm-global/bin/linq webhooks listen --events message.received --forward-to http://127.0.0.1:8787/linq
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,16 @@
+[Unit]
+Description=ATLAS iMessage bridge (Linq -> headless Claude Code)
+After=network-online.target
+Wants=atlas-linq-listen.service
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Desktop/ATLAS/bot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 %h/Desktop/ATLAS/bot/linq_bot.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

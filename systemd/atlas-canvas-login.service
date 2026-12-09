@@ -1,0 +1,13 @@
+[Unit]
+Description=ATLAS Canvas login window (on the Mac Mini's screen)
+
+[Service]
+EnvironmentFile=-%h/Desktop/ATLAS/config/atlas.env
+Type=oneshot
+WorkingDirectory=%h/Desktop/ATLAS/canvas-session
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=DISPLAY=:1
+Environment=XAUTHORITY=%t/gdm/Xauthority
+ExecStart=/usr/bin/node login.js
+ExecStartPost=/usr/bin/systemctl --user start atlas-canvas-session.service
+TimeoutStartSec=11min

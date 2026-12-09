@@ -1,0 +1,19 @@
+# secrets
+config/*.env
+!config/*.example
+.linq/
+
+# runtime data: chats, sessions, Canvas cookies, logs
+state/
+workspace/*
+!workspace/CLAUDE.md
+!workspace/.claude/
+!workspace/jobs/
+!workspace/depop/
+workspace/jobs/state/
+workspace/depop/listings.md
+
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store

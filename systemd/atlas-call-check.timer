@@ -1,0 +1,9 @@
+[Unit]
+Description=ATLAS deadline call check every 15 minutes, 8 AM-10 PM Utah time
+
+[Timer]
+OnCalendar=*-*-* 08..21:00/15:00 America/Denver
+Persistent=false
+
+[Install]
+WantedBy=timers.target

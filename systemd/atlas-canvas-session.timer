@@ -1,0 +1,9 @@
+[Unit]
+Description=ATLAS Canvas data fetch every 2 hours
+
+[Timer]
+OnCalendar=*-*-* 00/2:15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

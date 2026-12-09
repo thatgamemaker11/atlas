@@ -1,0 +1,7 @@
+[Unit]
+Description=ATLAS Canvas calendar feed sync
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/Desktop/ATLAS/bot/canvas_sync.py

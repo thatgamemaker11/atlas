@@ -1,0 +1,9 @@
+[Unit]
+Description=ATLAS morning brief, 7:30 AM Utah time
+
+[Timer]
+OnCalendar=*-*-* 07:30:00 America/Denver
+Unit=atlas-job@morning-brief.service
+
+[Install]
+WantedBy=timers.target

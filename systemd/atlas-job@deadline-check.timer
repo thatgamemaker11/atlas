@@ -1,0 +1,9 @@
+[Unit]
+Description=ATLAS evening deadline check, 8 PM Utah time
+
+[Timer]
+OnCalendar=*-*-* 20:00:00 America/Denver
+Unit=atlas-job@deadline-check.service
+
+[Install]
+WantedBy=timers.target
