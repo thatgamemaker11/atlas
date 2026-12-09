@@ -40,16 +40,31 @@ ATLAS isn't a chatbot framework. It's a thin layer of plumbing around **[Claude 
 
 ```mermaid
 flowchart LR
-    phone(["📱 iPhone"]) -- iMessage / Telegram --> bridges["bot/<br/>chat bridges"]
-    timers(["⏱ systemd timers"]) --> jobs["heartbeat.py<br/>scheduled jobs"]
-    bridges --> claude{{"claude -p<br/>one headless turn"}}
+    subgraph IN["Triggers"]
+        phone(["📱 iMessage / Telegram"])
+        timers(["⏱ systemd timers"])
+    end
+    subgraph CORE["ATLAS · Linux Mac Mini"]
+        bridges["chat bridges"]
+        jobs["scheduled jobs"]
+        claude{{"claude -p<br/>one headless turn"}}
+    end
+    subgraph SEE["What it can use"]
+        ws[("workspace files<br/>canvas · reminders · notes")]
+        conn["Gmail · Calendar · Drive<br/>Notion · GitHub"]
+    end
+    subgraph SYNC["Background syncs"]
+        canvas(["🎓 Canvas"])
+        mac(["💻 Mac reminders-cli"])
+    end
+    phone <-- "messages, replies, files" --> bridges
+    timers --> jobs
+    bridges --> claude
     jobs --> claude
-    claude <--> ws[("workspace/<br/>notes · canvas · reminders")]
-    claude <--> conn["Gmail · Calendar · Drive<br/>Notion · GitHub"]
-    canvas(["🎓 Canvas"]) -- feed + session --> ws
-    mac(["💻 Mac reminders-cli"]) -- every 15 min --> dash["dashboard/"]
-    dash --> ws
-    claude -- reply + outbox files --> phone
+    claude --> ws
+    claude --> conn
+    canvas -- "every 30 min / 2 h" --> ws
+    mac -- "every 15 min" --> ws
 ```
 
 ## 🛡️ Built to be hard to hijack
