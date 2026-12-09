@@ -21,7 +21,7 @@ checks in on its own schedule, and never acts without asking first.
 
 ## ✨ What it does
 
-| | |
+| Feature | What it does |
 |---|---|
 | 💬 **Text it like a person** | iMessage or Telegram. Each conversation keeps its context, and you can send photos, PDFs and Word docs. |
 | ☀️ **Morning brief** · 7:30 AM | Today's calendar, what's due, overdue reminders, emails that actually matter, and Canvas changes. |
@@ -66,16 +66,15 @@ ATLAS reads emails, web pages and documents written by strangers, so the design 
 
 ## 🗂️ What's in the repo
 
-```
-bot/              chat bridges, scheduled jobs, Canvas sync, media, outbox,
-                  two small MCP servers (files, GitHub), Twilio calls
-dashboard/        phone dashboard: one stdlib Python server + one HTML file
-canvas-session/   Playwright: one-time visible login, then read-only fetches
-tools/            HEIC → JPEG converter, Mac reminders installer
-workspace/        the agent's world: CLAUDE.md, job prompts, permissions
-systemd/          17 user services and timers that keep it all running
-config/           every setting, with placeholder values
-```
+| Folder | What's inside |
+|---|---|
+| [`bot/`](bot) | Chat bridges, scheduled jobs, Canvas sync, media, outbox, two small MCP servers (files, GitHub), Twilio calls |
+| [`dashboard/`](dashboard) | Phone dashboard: one stdlib Python server and one HTML file |
+| [`canvas-session/`](canvas-session) | Playwright: a one-time visible login, then read-only fetches |
+| [`tools/`](tools) | HEIC → JPEG converter, Mac reminders installer |
+| [`workspace/`](workspace) | The agent's world: `CLAUDE.md`, job prompts, permissions |
+| [`systemd/`](systemd) | 17 user services and timers that keep it all running |
+| [`config/`](config) | Every setting, with placeholder values |
 
 The agent's personality and rules are just Markdown. `workspace/CLAUDE.md` is its standing instructions, and each scheduled job is a plain-English prompt in `workspace/jobs/`.
 
@@ -89,16 +88,18 @@ The agent's personality and rules are just Markdown. `workspace/CLAUDE.md` is it
    ```bash
    cp config/atlas.env.example config/atlas.env
    cp config/dashboard.env.example config/dashboard.env
-   chmod 600 config/*.env      # then fill them in
+   chmod 600 config/*.env
    ```
+   Then fill them in.
 3. **Dependencies:** run `npm install` in `canvas-session/` and in `tools/`.
 4. **Services:**
    ```bash
    cp systemd/* ~/.config/systemd/user/
    systemctl --user daemon-reload
-   systemctl --user enable --now atlas-bot atlas-dashboard   # plus the timers you want
-   loginctl enable-linger $USER                               # keep running when logged out
+   systemctl --user enable --now atlas-bot atlas-dashboard
+   loginctl enable-linger $USER
    ```
+   Enable whichever timers you want too. `enable-linger` keeps everything running when you're logged out.
 5. **Make it yours:** edit `workspace/CLAUDE.md` and the job prompts in `workspace/jobs/`.
 
 Chats, sessions, cookies and synced data stay in `state/` and `workspace/`, and `.gitignore` keeps them out of git.
