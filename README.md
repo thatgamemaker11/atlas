@@ -10,7 +10,7 @@ I message it over iMessage or Telegram. It knows my classes, inbox, calendar and
 checks in on its own schedule, and never acts without asking first.
 
 ![Python](https://img.shields.io/badge/Python-stdlib_only-ffffff?logo=python&logoColor=white&labelColor=000000&style=flat-square)
-![Claude Code](https://img.shields.io/badge/brain-Claude_Code_(headless&labelColor=000000&style=flat-square)-D97757?logo=anthropic&logoColor=white)
+![Claude Code](https://img.shields.io/badge/brain-Claude_Code_%28headless%29-ffffff?logo=anthropic&logoColor=white&labelColor=000000&style=flat-square)
 ![Linux](https://img.shields.io/badge/runs_on-Linux_+_systemd-ffffff?logo=linux&logoColor=white&labelColor=000000&style=flat-square)
 ![Tailscale](https://img.shields.io/badge/network-Tailscale-ffffff?logo=tailscale&logoColor=white&labelColor=000000&style=flat-square)
 ![iMessage](https://img.shields.io/badge/chat-iMessage_·_Telegram-ffffff?logo=imessage&logoColor=white&labelColor=000000&style=flat-square)
