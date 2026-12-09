@@ -36,7 +36,7 @@ nav.bottom button.on{color:var(--acc);font-weight:600}
     padding:20px 14px;position:sticky;top:20px;min-height:calc(100vh - 40px)}
 }
 .brand{display:flex;align-items:center;gap:10px;padding:0 8px}
-.brand i{width:34px;height:34px;border-radius:9px;background:var(--acc);display:flex;align-items:center;justify-content:center}
+.brand img{width:34px;height:34px;border-radius:9px;display:block}
 .brand b{font-size:16px;letter-spacing:.14em}
 .side nav{display:flex;flex-direction:column;gap:4px}
 .nav{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:none;border:0;
@@ -188,7 +188,7 @@ pre{margin:0;padding:16px;white-space:pre-wrap;word-break:break-word;font:12px/1
 </svg>
 <div class="app">
 <aside class="side">
-  <div class="brand"><i><svg class="i" style="stroke:#fff;stroke-width:2.2"><path d="M12 3 3 20h18L12 3z"/><path d="M8 14h8"/></svg></i><b>ATLAS</b></div>
+  <div class="brand"><img src="/icon.svg" alt="" width="34" height="34"><b>ATLAS</b></div>
   <nav aria-label="Main">
     <button class="nav on" data-t="overview"><svg class="i"><use href="#i-home"/></svg>Overview</button>
     <button class="nav" data-t="logs"><svg class="i"><use href="#i-logs"/></svg>Logs</button>
