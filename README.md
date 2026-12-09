@@ -1,64 +1,106 @@
+<div align="center">
+
+<img src="dashboard/icon-512.png" width="96" alt="ATLAS logo">
+
 # ATLAS
 
-A personal AI assistant that runs on an always-on Linux Mac Mini. I text it from my phone over iMessage or Telegram. It reads my school's Canvas, Gmail, Google Calendar and Apple Reminders, sends me a morning brief and deadline warnings, hunts for scholarships every week, and drafts resale listings from photos.
+**A personal AI assistant that lives on a Mac Mini and texts me back.**
 
-The "brain" is [Claude Code](https://docs.claude.com/en/docs/claude-code) run headless. ATLAS is the plumbing around it: chat bridges, scheduled jobs, data syncs, a dashboard and a set of safety rules. Almost everything is Python standard library.
+I message it over iMessage or Telegram. It knows my classes, inbox, calendar and reminders,<br>
+checks in on its own schedule, and never acts without asking first.
 
-## How it works
+![Python](https://img.shields.io/badge/Python-stdlib_only-3776AB?logo=python&logoColor=white)
+![Claude Code](https://img.shields.io/badge/brain-Claude_Code_(headless)-D97757?logo=anthropic&logoColor=white)
+![Linux](https://img.shields.io/badge/runs_on-Linux_+_systemd-FCC624?logo=linux&logoColor=black)
+![Tailscale](https://img.shields.io/badge/network-Tailscale-242424?logo=tailscale&logoColor=white)
+![iMessage](https://img.shields.io/badge/chat-iMessage_·_Telegram-34C759?logo=imessage&logoColor=white)
 
-```
- iPhone ──iMessage (Linq)──┐                       ┌── Gmail / Calendar / Drive / Notion (connectors)
-        ──Telegram────────┤                       ├── GitHub (atlas_github MCP)
-                           ▼                       │
-                   bot/ bridges ──► claude -p ──────┼── workspace/ files (notes, Canvas, reminders…)
-                           ▲      (one headless     └── atlas_files MCP (move/copy only)
- systemd timers ── heartbeat.py   turn per message)
- Canvas feed + session ───────► workspace/canvas/*.md
- Mac (reminders-cli) ── dashboard /api/reminders/sync ──► workspace/reminders/reminders.md
-```
+</div>
 
-- **Chat bridges** (`bot/atlas_bot.py` for Telegram, `bot/linq_bot.py` for iMessage). Each incoming message starts one headless `claude -p` turn in `workspace/`. The turn resumes that chat's session, so the conversation keeps its context. Only allowlisted user IDs or phone numbers get a response.
-- **Photos and files** (`bot/media.py`): saved under `workspace/inbox/`. iPhone HEIC photos are converted to JPEG and Word docs to text, so Claude can read them.
-- **Outbox** (`bot/outbox.py`): when ATLAS writes a file to `workspace/outbox/`, it's delivered after the reply. Markdown is converted to PDF with headless Chrome first.
-- **Scheduled jobs** (`bot/heartbeat.py` plus `workspace/jobs/*.md`): a morning brief, an evening deadline check, an inbox scan every 3 hours and a weekly scholarship hunt. Each job's instructions are a Markdown file. A job that has nothing to report replies `NOTHING` and stays silent.
-- **Canvas.** My school doesn't allow Canvas API keys, so there are two sources:
-  - `bot/canvas_sync.py` reads the calendar feed every 30 minutes.
-  - `bot/canvas_session.py` and `canvas-session/` reuse a login I do myself in a real browser window. Every 2 hours they make read-only calls for grades, submissions, announcements and messages. ATLAS never sees my password.
-- **Apple Reminders** (`tools/mac-reminders/`): a Mac runs [reminders-cli](https://github.com/keith/reminders-cli) every 15 minutes and posts the result to the dashboard. The sync runs inside a tiny app bundle because macOS silently denies Reminders access to background scripts.
-- **Dashboard** (`dashboard/`): a phone-first web app that can be added to the iOS Home Screen. It shows service health, logs, usage in tokens per day, Canvas grades and a weekly deadline chart, and it can restart services or run jobs now. It's reachable over Tailscale only and behind a password.
-- **Deadline phone calls** (`bot/call.py`): optional Twilio calls for unsubmitted work that's due soon.
-- **Custom MCP servers**: `files_mcp.py` (move and copy only, never overwrite or delete) and `github_mcp.py` (scoped GitHub access with no deletes and no force pushes).
+---
 
-## Safety model
+## ✨ What it does
 
-ATLAS reads untrusted text (emails, web pages, documents), so the design assumes that text may try to give it instructions.
-
-- **Normal mode** gets an explicit tool allowlist. It has no shell. It can't trash or delete email, files or events. Sending email, committing code or editing docs requires a message from me showing the exact content first.
-- **Admin mode** (`/admin …`) has a shell for setting things up from my phone. It deliberately gets no email, web or Canvas tools, so injected text can never reach a session that can run commands.
-- **Scheduled jobs** are read-only (apart from their own state files) and each gets a minimal tool set.
-- **Secrets** live in `config/*.env` and `~/.linq/`. They're denied to Claude in `workspace/.claude/settings.json` and are never part of a prompt.
-- **Memory** written in normal mode is treated as untrusted data. Admin mode never loads it automatically.
-
-## Layout
-
-| Path | What |
+| | |
 |---|---|
-| `bot/` | chat bridges, jobs, Canvas, media, outbox, MCP servers, calls |
-| `dashboard/` | web dashboard (`server.py`, standard library) and iOS web-app files |
-| `canvas-session/` | Playwright scripts: one-time visible login, then a headless read-only fetch |
-| `tools/` | HEIC converter, Mac reminders installer |
-| `workspace/` | Claude's working folder: `CLAUDE.md` (the agent's instructions), job prompts, permissions |
-| `systemd/` | user services and timers that keep everything running |
-| `config/*.example` | every setting, with placeholder values |
+| 💬 **Text it like a person** | iMessage or Telegram. Each conversation keeps its context, and you can send photos, PDFs and Word docs. |
+| ☀️ **Morning brief** · 7:30 AM | Today's calendar, what's due, overdue reminders, emails that actually matter, and Canvas changes. |
+| ⏰ **Deadline check** · 8 PM | Unsubmitted work due before tomorrow noon. Says nothing if there's nothing to report. |
+| 📬 **Inbox scan** · every 3 h | Surfaces only email from real people with real deadlines, and flags likely phishing. |
+| 🎓 **Scholarship hunt** · Sundays | Searches, scores each award on fit, money and effort, discards anything that charges a fee, and keeps a running list. |
+| 📚 **Canvas** | Grades, missing work and submission status, read from a browser login I do myself (the school allows no API keys). |
+| ✅ **Apple Reminders** | Synced from a Mac every 15 minutes with [reminders-cli](https://github.com/keith/reminders-cli). |
+| 👕 **Resale listings** | Send photos of clothes and get back a ready-to-paste listing with a price based on comparable sales. |
+| 📄 **Sends files back** | Anything it writes to its outbox arrives in the chat, and Markdown is converted to PDF. |
+| 📱 **Dashboard** | An iOS Home Screen web app: service health, logs, token usage and deadlines. |
 
-## Running your own
+## 🧠 How it works
 
-This was built for my setup, so expect to adapt it. Roughly:
+ATLAS isn't a chatbot framework. It's a thin layer of plumbing around **[Claude Code](https://docs.claude.com/en/docs/claude-code) run headless**. Every message or scheduled job starts one `claude -p` turn, in a sandboxed workspace, with a tool allowlist chosen for that job.
 
-1. Use Linux with Python 3.11+, Node 18+ and Google Chrome, signed in to [Claude Code](https://docs.claude.com/en/docs/claude-code) (`claude`). Clone the repo to `~/Desktop/ATLAS`, or change the paths in `systemd/`.
-2. Copy `config/atlas.env.example` to `config/atlas.env` and `config/dashboard.env.example` to `config/dashboard.env`, then fill them in. Run `chmod 600 config/*.env`.
-3. Run `npm install` in `canvas-session/` and in `tools/`.
-4. Copy `systemd/*` to `~/.config/systemd/user/`, then run `systemctl --user daemon-reload`. Enable the services and timers you want, and run `loginctl enable-linger $USER` so they keep running when you're logged out.
-5. Edit `workspace/CLAUDE.md` and `workspace/jobs/*.md` for your own life. They're plain-English instructions.
+```mermaid
+flowchart LR
+    phone(["📱 iPhone"]) -- iMessage / Telegram --> bridges["bot/<br/>chat bridges"]
+    timers(["⏱ systemd timers"]) --> jobs["heartbeat.py<br/>scheduled jobs"]
+    bridges --> claude{{"claude -p<br/>one headless turn"}}
+    jobs --> claude
+    claude <--> ws[("workspace/<br/>notes · canvas · reminders")]
+    claude <--> conn["Gmail · Calendar · Drive<br/>Notion · GitHub"]
+    canvas(["🎓 Canvas"]) -- feed + session --> ws
+    mac(["💻 Mac reminders-cli"]) -- every 15 min --> dash["dashboard/"]
+    dash --> ws
+    claude -- reply + outbox files --> phone
+```
 
-Runtime data (chats, sessions, Canvas cookies, synced files) goes in `state/` and `workspace/`, which `.gitignore` keeps out of the repo.
+## 🛡️ Built to be hard to hijack
+
+ATLAS reads emails, web pages and documents written by strangers, so the design assumes any of that text might try to give it instructions.
+
+- **Two modes.**
+  - **Normal mode** reads the outside world but has **no shell**, and every tool it can use is explicitly allowlisted.
+  - **`/admin` mode** has a shell for setting things up from my phone, but gets **no email, web or Canvas tools**, so injected text never reaches a session that can run commands.
+- **Nothing irreversible.** It can't trash email, delete files, cancel events or force-push. Sending email or committing code means first showing me the exact content and waiting for my "send it".
+- **Read-only jobs.** Scheduled jobs can only write their own state files, and each gets the smallest tool set it needs.
+- **Secrets stay out of reach.** Keys live in `config/*.env`, which Claude is denied from reading (`workspace/.claude/settings.json`), and they never enter a prompt. The Canvas password is never seen at all: I log in myself in a real browser window.
+- **Untrusted memory.** Notes written in normal mode are treated as data, and admin mode never loads them.
+
+## 🗂️ What's in the repo
+
+```
+bot/              chat bridges, scheduled jobs, Canvas sync, media, outbox,
+                  two small MCP servers (files, GitHub), Twilio calls
+dashboard/        phone dashboard: one stdlib Python server + one HTML file
+canvas-session/   Playwright: one-time visible login, then read-only fetches
+tools/            HEIC → JPEG converter, Mac reminders installer
+workspace/        the agent's world: CLAUDE.md, job prompts, permissions
+systemd/          17 user services and timers that keep it all running
+config/           every setting, with placeholder values
+```
+
+The agent's personality and rules are just Markdown. `workspace/CLAUDE.md` is its standing instructions, and each scheduled job is a plain-English prompt in `workspace/jobs/`.
+
+## 🚀 Run your own
+
+> [!NOTE]
+> This was built for my life (my school, my phone, my Mac Mini). It's a working reference rather than a one-click install.
+
+1. **Requirements:** Linux with Python 3.11+, Node 18+, Google Chrome, and [Claude Code](https://docs.claude.com/en/docs/claude-code) signed in. Clone the repo to `~/Desktop/ATLAS`, or edit the paths in `systemd/`.
+2. **Config:**
+   ```bash
+   cp config/atlas.env.example config/atlas.env
+   cp config/dashboard.env.example config/dashboard.env
+   chmod 600 config/*.env      # then fill them in
+   ```
+3. **Dependencies:** run `npm install` in `canvas-session/` and in `tools/`.
+4. **Services:**
+   ```bash
+   cp systemd/* ~/.config/systemd/user/
+   systemctl --user daemon-reload
+   systemctl --user enable --now atlas-bot atlas-dashboard   # plus the timers you want
+   loginctl enable-linger $USER                               # keep running when logged out
+   ```
+5. **Make it yours:** edit `workspace/CLAUDE.md` and the job prompts in `workspace/jobs/`.
+
+Chats, sessions, cookies and synced data stay in `state/` and `workspace/`, and `.gitignore` keeps them out of git.
+
+<div align="center"><sub>Built by Nate · powered by Claude Code</sub></div>
