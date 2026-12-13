@@ -17,3 +17,25 @@ node_modules/
 __pycache__/
 *.pyc
 .DS_Store
+
+# scholar agent: personal data and generated output stay on the Mac Mini
+scholar/private/
+scholar/drafts/
+scholar/apps/
+scholar/db/
+scholar/memory/
+scholar/queue/
+scholar/out/
+
+# large or generated
+tools/video/models/
+tools/video/.venv/
+.venv/
+brand/logo/renders/
+*.bak
+*.bak-*
+*.bak.*
+
+# personal: never public
+scholar/style/voice.md
+docs/handoff.md

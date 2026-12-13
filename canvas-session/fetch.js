@@ -5,7 +5,7 @@ const { chromium } = require('playwright-core');
 const fs = require('fs');
 const path = require('path');
 
-const BASE = process.env.CANVAS_BASE || 'https://canvas.instructure.com';  // your school's Canvas
+const BASE = 'https://utah.instructure.com';
 const STATE = path.join(__dirname, '..', 'state');
 const AUTH = path.join(STATE, 'canvas_auth.json');
 const OUT = path.join(STATE, 'canvas_snapshot.json');

@@ -14,8 +14,8 @@ If nothing qualifies in 1–4, reply with exactly: NOTHING
 
 Otherwise, a short plain-text message, for example:
 ```
-⏰ Tonight: Homework 11a (ENGR 1010) due 11:59 PM
-Tomorrow AM: Pre-Lecture Video (PHYS 1010) due 4:00 PM
+⏰ Tonight: Homework 11a (ME EN 1010) due 11:59 PM
+Tomorrow AM: Pre-Lecture Video (PHYS 2210) due 4:00 PM
 🎓 ASME scholarship due in 3 days (you're marked Applying)
 ```
 Only add "(skip if already done)" when you listed an item marked ▫️ (not submitted through Canvas, status unknown).

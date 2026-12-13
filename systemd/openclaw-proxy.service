@@ -1,0 +1,11 @@
+[Unit]
+Description=OpenClaw TCP proxy (user)
+After=network-online.target
+
+[Service]
+ExecStart=/home/luna/bin/openclaw-proxy.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

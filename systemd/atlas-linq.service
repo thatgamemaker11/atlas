@@ -5,10 +5,10 @@ Wants=atlas-linq-listen.service
 
 [Service]
 Type=simple
-WorkingDirectory=%h/Desktop/ATLAS/bot
-Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+WorkingDirectory=/home/luna/Desktop/ATLAS/bot
+Environment=PATH=/home/luna/.local/bin:/usr/local/bin:/usr/bin:/bin
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/usr/bin/python3 %h/Desktop/ATLAS/bot/linq_bot.py
+ExecStart=/usr/bin/python3 /home/luna/Desktop/ATLAS/bot/linq_bot.py
 Restart=always
 RestartSec=10
 

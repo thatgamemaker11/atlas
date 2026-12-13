@@ -5,10 +5,10 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-WorkingDirectory=%h/Desktop/ATLAS/dashboard
+WorkingDirectory=/home/luna/Desktop/ATLAS/dashboard
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/usr/bin/python3 -I %h/Desktop/ATLAS/dashboard/server.py
+ExecStart=/usr/bin/python3 -I /home/luna/Desktop/ATLAS/dashboard/server.py
 Restart=always
 RestartSec=10
 

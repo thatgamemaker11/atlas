@@ -1,12 +1,12 @@
 // One-time (or when expired) Canvas login. Opens a visible Chrome window on
-// the Mac Mini's screen; you log in yourself (school SSO + 2FA).
+// the Mac Mini's screen; Nate logs in with uNID + password + Duo himself.
 // Only the resulting cookies are saved (state/canvas_auth.json, mode 600).
 // His password is never seen or stored by ATLAS.
 const { chromium } = require('playwright-core');
 const fs = require('fs');
 const path = require('path');
 
-const BASE = process.env.CANVAS_BASE || 'https://canvas.instructure.com';  // your school's Canvas
+const BASE = 'https://utah.instructure.com';
 const AUTH = path.join(__dirname, '..', 'state', 'canvas_auth.json');
 
 (async () => {

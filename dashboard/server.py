@@ -40,13 +40,15 @@ SERVICES = {
     "atlas-bot": "Telegram bot",
     "atlas-linq": "iMessage bridge",
     "atlas-linq-listen": "iMessage webhook relay",
+    "openclaw-gateway": "OpenClaw gateway",
+    "openclaw-proxy": "OpenClaw proxy",
 }
 # One-shot jobs: shown with last result, can be started now.
 JOBS = {
     "atlas-job@morning-brief": "Morning brief",
     "atlas-job@deadline-check": "Deadline check",
     "atlas-job@inbox-scan": "Inbox scan",
-    "atlas-scholarships": "Scholarship hunt",
+    "atlas-scholar": "Scholar agent",
     "atlas-canvas": "Canvas feed sync",
     "atlas-canvas-session": "Canvas data fetch",
     "atlas-call-check": "Deadline calls",
@@ -184,6 +186,7 @@ def costs():
     args = ["journalctl", "--user", "--no-pager", "-o", "short-iso", "--since", "14 days ago", "-g", r"est=\$"]
     for u in LOG_UNITS:
         args += ["-u", f"{u}.service"]
+    args += ["-u", "atlas-dashboard.service"]  # chats from the Notch app run in this process
     now = datetime.now().date()
     dates = [(now - timedelta(days=i)).isoformat() for i in range(13, -1, -1)]
     per = {d: [0.0, 0, 0] for d in dates}  # cost, runs, tokens
@@ -436,6 +439,167 @@ def reminders():
         return {"synced_at": None, "count": 0, "items": []}
 
 
+# ---------- scholarships (scholar agent database) ----------
+import sys as _sys
+_sys.path.insert(0, str(ROOT / "bot"))
+import scholar_db as sdb  # stdlib only
+
+PACKET_FILES = [("checklist.md", "Checklist"), ("answer-sheet.md", "Answer sheet"), ("essays.md", "Essays"),
+                ("recommendations.md", "Recommendations"), ("cover-letter.md", "Cover letter")]
+
+
+def progress(r, open_q):
+    st = r["status"]
+    done_apply = st in ("Applying", "Submitted", "Won", "Lost")
+    return [{"k": "Found", "done": True},
+            {"k": "Info complete", "done": open_q == 0, "note": f"{open_q} open question{'s' * (open_q != 1)}" if open_q else ""},
+            {"k": "Drafted", "done": bool(r["draft"])},
+            {"k": "Applying", "done": done_apply},
+            {"k": "Submitted", "done": st in ("Submitted", "Won", "Lost")},
+            {"k": "Result", "done": st in ("Won", "Lost"), "note": st if st in ("Won", "Lost") else ""}]
+
+
+def scholarships():
+    db = sdb.connect()
+    oq = {r[0]: r[1] for r in db.execute(
+        "SELECT scholarship_id, COUNT(*) FROM questions WHERE answer IS NULL GROUP BY scholarship_id")}
+    rows = []
+    for r in db.execute("SELECT * FROM scholarships ORDER BY COALESCE(deadline,'9999'), id"):
+        rows.append({k: r[k] for k in ("slug", "name", "amount", "deadline", "deadline_text", "stage", "status", "fit",
+                                       "effort", "priority", "recommend", "draft", "updated_at", "found")}
+                    | {"section": sdb.section(r), "open_questions": oq.get(r["id"], 0),
+                       "steps": progress(r, oq.get(r["id"], 0))})
+    general = oq.get(None, 0)
+    last = db.execute("SELECT ts FROM events ORDER BY id DESC LIMIT 1").fetchone()
+    return {"items": rows, "statuses": sdb.STATUSES, "general_questions": general,
+            "last_activity": last[0] if last else None}
+
+
+def scholarship(slug):
+    db = sdb.connect()
+    r = sdb.get(db, slug)
+    qs = db.execute("SELECT id, question, why, asked_at, answered_at FROM questions WHERE scholarship_id=? ORDER BY id",
+                    (r["id"],)).fetchall()
+    ev = db.execute("SELECT ts, kind, text FROM events WHERE scholarship_id=? ORDER BY id", (r["id"],)).fetchall()
+    folder = sdb.SCHOLAR / "drafts" / r["slug"]
+    packet = [{"name": label, "text": (folder / f).read_text()[:60000]} for f, label in PACKET_FILES if (folder / f).exists()]
+    app = sdb.SCHOLAR / "apps" / f"{r['slug']}.md"
+    open_q = sum(1 for q in qs if not q["answered_at"])
+    d = {k: r[k] for k in r.keys() if k not in ("notion_id", "notion_edited")}
+    return d | {"section": sdb.section(r), "steps": progress(r, open_q),
+                "questions": [dict(q) for q in qs],  # answers stay out of the dashboard (private file only)
+                "events": [dict(e) for e in ev], "packet": packet,
+                "application": app.read_text()[:30000] if app.exists() else ""}
+
+
+PERSONAL = sdb.SCHOLAR / "private" / "personal.md"
+INFO_LINE = re.compile(r"^- ([^:\n]{1,80}):[ \t]*(.*)$")
+
+
+def scholar_info():
+    """Open questions + which personal fields are filled. Values never leave the server."""
+    db = sdb.connect()
+    qs = db.execute("SELECT q.id, q.question, q.why, q.asked_at, s.slug, s.name FROM questions q "
+                    "LEFT JOIN scholarships s ON s.id=q.scholarship_id WHERE q.answer IS NULL ORDER BY q.id").fetchall()
+    fields = []
+    if PERSONAL.exists():
+        for line in PERSONAL.read_text().splitlines():
+            m = INFO_LINE.match(line)
+            if m:
+                fields.append({"label": m[1].strip(), "filled": bool(m[2].strip())})
+    return {"questions": [dict(q) for q in qs], "fields": fields}
+
+
+def set_personal(label, value):
+    value = " ".join(str(value).split())[:500]  # one line, no markdown breakage
+    lines = PERSONAL.read_text().splitlines()
+    for i, line in enumerate(lines):
+        m = INFO_LINE.match(line)
+        if m and m[1].strip() == label:
+            lines[i] = f"- {label}: {value}"
+            break
+    else:
+        raise ValueError("unknown field")
+    tmp = PERSONAL.with_suffix(".tmp")
+    tmp.write_text("\n".join(lines) + "\n")
+    tmp.chmod(0o600)
+    tmp.replace(PERSONAL)
+
+
+def after_scholar_change():
+    """Regenerate scholarships.md and push to Notion (if configured), in the background."""
+    subprocess.Popen(["/usr/bin/python3", "-I", str(ROOT / "bot" / "scholar.py"), "render"],
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def set_scholar_status(slug, status):
+    db = sdb.connect()
+    sdb.update(db, slug, {"status": status}, actor="nate (dashboard)")
+    db.commit()
+    sdb.render_md(db)
+    after_scholar_change()
+
+
+def ask_scholar_draft(slug):
+    db = sdb.connect()
+    r = sdb.get(db, slug)
+    q = sdb.SCHOLAR / "queue"
+    q.mkdir(exist_ok=True)
+    f = q / f"dash-{int(time.time() * 1000)}.json"
+    f.write_text(json.dumps({"message": f"Draft the application for {r['name']} (slug {r['slug']}). "
+                                        "Make sure apps/<slug>.md is current first.",
+                             "channel": {"kind": "atlas"}, "from": "nate"}))
+    return sh("systemd-run", "--user", "--collect", "--quiet", "--unit", f"atlas-scholar-ask-{f.stem}",
+              "--setenv=PATH=/home/luna/.local/bin:/usr/local/bin:/usr/bin:/bin",
+              "/usr/bin/python3", "-I", str(ROOT / "bot" / "scholar.py"), "ask", str(f), timeout=30)
+
+
+# ---------- chat (from the Notch app on the MacBook) ----------
+# Same pipeline as Telegram/iMessage: bot/atlas_bot.run_claude in NORMAL mode
+# (allowlisted tools, no shell). Admin mode is never reachable from here.
+
+CHAT_STATE = ROOT / "state" / "notch_session.json"  # own file: the bots rewrite sessions.json
+_CHAT_LOCK = threading.Lock()
+_CORE = None
+
+
+def chat_core():
+    """Import the bot's shared code once (it reads config/atlas.env on import)."""
+    global _CORE
+    if _CORE is None:
+        import sys
+        sys.path.insert(0, str(ROOT / "bot"))
+        # The dashboard's systemd PATH lacks ~/.local/bin; atlas_bot copies os.environ for claude.
+        os.environ["PATH"] = f"{Path.home() / '.local/bin'}:{os.environ.get('PATH', '/usr/bin:/bin')}"
+        import atlas_bot
+        _CORE = atlas_bot
+    return _CORE
+
+
+def chat_session():
+    try:
+        return json.loads(CHAT_STATE.read_text()).get("session")
+    except Exception:
+        return None
+
+
+def chat(text):
+    core = chat_core()
+    model = None
+    if text.lower().startswith("/opus"):
+        model, text = "opus", text[5:].strip() or "Hi"
+    sid = chat_session()
+    try:
+        reply, new_sid = core.run_claude(text, sid, model, admin=False)
+    except RuntimeError:
+        if not sid:
+            raise
+        reply, new_sid = core.run_claude(text, None, model, admin=False)  # session gone: start fresh
+    if new_sid:
+        CHAT_STATE.write_text(json.dumps({"session": new_sid, "at": datetime.now().astimezone().isoformat()}))
+    return reply
+
+
 # ---------- http ----------
 
 class Handler(BaseHTTPRequestHandler):
@@ -500,6 +664,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, reminders())
         if url.path == "/api/assignments":
             return self.send(200, assignments())
+        if url.path == "/api/scholar/info":
+            return self.send(200, scholar_info())
+        if url.path == "/api/scholarships":
+            return self.send(200, scholarships())
+        if url.path == "/api/scholarship":
+            try:
+                return self.send(200, scholarship(q.get("slug", [""])[0]))
+            except ValueError as e:
+                return self.send(404, {"error": str(e)})
         self.send(404, {"error": "not found"})
 
     def reminders_sync(self):
@@ -531,6 +704,27 @@ class Handler(BaseHTTPRequestHandler):
         count = save_reminders(str(text), source)
         return self.send(200, {"ok": True, "count": count})
 
+    def chat(self, body):
+        text = str(body.get("text", "")).strip()[:8000]
+        if body.get("new"):
+            CHAT_STATE.unlink(missing_ok=True)
+            if not text:
+                return self.send(200, {"ok": True, "reply": ""})
+        if not text:
+            return self.send(400, {"error": "empty message"})
+        if text.lower().startswith("/admin"):
+            return self.send(403, {"error": "Admin mode only works from Telegram or iMessage."})
+        if not _CHAT_LOCK.acquire(blocking=False):
+            return self.send(409, {"error": "ATLAS is still working on your last message."})
+        try:
+            return self.send(200, {"ok": True, "reply": chat(text)})
+        except subprocess.TimeoutExpired:
+            return self.send(504, {"error": "That took too long, so I stopped it."})
+        except Exception as e:
+            return self.send(500, {"error": str(e)[:500]})
+        finally:
+            _CHAT_LOCK.release()
+
     def do_POST(self):
         url = urlparse(self.path)
         if url.path == "/api/reminders/sync":
@@ -552,10 +746,40 @@ class Handler(BaseHTTPRequestHandler):
         # JSON-only + custom header: a page on another site can't forge these.
         if not self.authed() or self.headers.get("X-Atlas") != "1":
             return self.send(401, {"error": "login required"})
+        if url.path == "/api/chat":
+            return self.chat(body)
         unit = str(body.get("unit", ""))
         if url.path == "/api/run" and unit in JOBS:
             out = sh("systemctl", "--user", "start", "--no-block", f"{unit}.service")
             return self.send(200, {"ok": True, "out": out})
+        if url.path == "/api/scholarship/status":
+            st = str(body.get("status", ""))
+            if st not in sdb.STATUSES:
+                return self.send(400, {"error": "unknown status"})
+            try:
+                set_scholar_status(str(body.get("slug", "")), st)
+            except ValueError as e:
+                return self.send(400, {"error": str(e)})
+            return self.send(200, {"ok": True})
+        if url.path in ("/api/scholar/answer", "/api/scholar/fact", "/api/scholar/personal"):
+            try:
+                db = sdb.connect()
+                if url.path.endswith("answer"):
+                    redraft = sdb.answer_question(db, int(body.get("id", 0)), str(body.get("answer", "")))
+                    return self.send(200, {"ok": True, "redraft": redraft})
+                if url.path.endswith("fact"):
+                    sdb.save_fact(db, str(body.get("topic", "")), str(body.get("fact", "")))
+                else:
+                    set_personal(str(body.get("label", "")), body.get("value", ""))
+                return self.send(200, {"ok": True})
+            except (ValueError, TypeError) as e:
+                return self.send(400, {"error": str(e)})
+        if url.path == "/api/scholarship/draft":
+            try:
+                ask_scholar_draft(str(body.get("slug", "")))
+            except ValueError as e:
+                return self.send(400, {"error": str(e)})
+            return self.send(200, {"ok": True})
         if url.path == "/api/restart" and unit in SERVICES:
             out = sh("systemctl", "--user", "restart", f"{unit}.service", timeout=30)
             return self.send(200, {"ok": True, "out": out})

@@ -169,7 +169,22 @@ def handle(events, state):
     if low in ("/help", "/start"):
         send(chat_id, "ATLAS here. Just text me.\n/opus <message> - use the bigger model\n"
                       "/admin <message> - shell access mode (no email/web)\n/admin new - fresh admin session\n"
+                      "/scholar <message> - scholarship agent (find, track, draft)\n"
                       "/new - fresh conversation")
+        return
+    if low.startswith("/scholar"):
+        rest = text[len("/scholar"):].strip()
+        if not rest and not parts:
+            send(chat_id, "Usage: /scholar <message>, e.g. /scholar draft ASME, /scholar my GPA is 3.6, /scholar new")
+            return
+        try:
+            import scholar
+            paths = fetch_media(parts)[0] if parts else []
+            scholar.enqueue(rest, {"kind": "imessage", "chat": chat_id}, paths)
+            send(chat_id, "Sent to the scholar agent. It'll text you back when it's done.")
+        except Exception as e:
+            log.exception("scholar hand-off failed")
+            send(chat_id, f"Couldn't reach the scholar agent: {str(e)[:300]}")
         return
     key = chat_id
     admin, text = core.parse_admin(text)
@@ -191,10 +206,12 @@ def handle(events, state):
     stop = threading.Event()
     threading.Thread(target=keep_typing, args=(chat_id, stop), daemon=True).start()
     try:
-        if parts:
-            import media
-            paths, errors = fetch_media(parts)
-            text = media.note(paths, errors) + (text or "(No message, just the attachment(s).)")
+        import video
+        paths, errors = fetch_media(parts) if parts else ([], [])
+        if video.wants_video(text, paths):
+            send(chat_id, "Watching it, give me a minute...")
+        if parts or video.links(text):
+            text = video.build_prompt(text, paths, errors)
         try:
             reply, sid = core.run_claude(text, state.get(key), model, admin)
         except RuntimeError as e:

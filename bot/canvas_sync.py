@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "workspace" / "canvas"
-TZ = ZoneInfo("America/Denver")  # school time zone
+TZ = ZoneInfo("America/Denver")  # University of Utah time
 PAST_DAYS, FUTURE_DAYS = 7, 45
 
 

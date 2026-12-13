@@ -7,7 +7,6 @@ Never: delete anything, force-push, repo settings/visibility, Actions workflow
 files. The token comes from `gh auth token` and never leaves this process.
 Stdlib only."""
 import base64
-import os
 import json
 import re
 import subprocess
@@ -16,7 +15,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-GH = os.environ.get("ATLAS_GH", "gh")  # GitHub CLI, already logged in
+GH = "/home/luna/.local/bin/gh"
 API = "https://api.github.com"
 MAX_OUT = 60_000
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")

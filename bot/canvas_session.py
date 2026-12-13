@@ -12,7 +12,6 @@ check-ins. Claude never touches the Canvas login.
 """
 
 import html
-import os
 import json
 import re
 import subprocess
@@ -50,11 +49,8 @@ def text(h, n=500):
     return t if len(t) <= n else t[:n] + "…"
 
 
-OWNER_NAME = os.environ.get("ATLAS_OWNER_NAME", "")  # your name as Canvas shows it, hidden from "who" lists
-
-
 def who(names):
-    parts = [n.strip() for n in (names or "").split(",") if n.strip() and n.strip() != OWNER_NAME]
+    parts = [n.strip() for n in (names or "").split(",") if n.strip() and n.strip() != "Nate Barnes"]
     return ", ".join(parts[:2]) + (f" +{len(parts) - 2} others" if len(parts) > 2 else "")
 
 
@@ -139,7 +135,7 @@ def main():
             EXPIRED_FLAG.touch()
             notify("ATLAS: my Canvas login expired, so I can't see grades or submissions right now "
                    "(due dates still work). When you're at the Mac Mini (or on remote desktop), text "
-                   "\"/admin canvas login\" and I'll open the login window; just sign in and approve the 2FA prompt.")
+                   "\"/admin canvas login\" and I'll open the login window; just sign in and approve Duo.")
         sys.exit(0)
     if proc.returncode != 0:
         sys.exit(1)

@@ -1,10 +1,10 @@
 {
   "permissions": {
     "deny": [
-      "Read(~/Desktop/ATLAS/config/**)",
-      "Read(~/.ssh/**)",
-      "Read(~/.claude/**)",
-      "Read(~/.config/gh/**)",
+      "Read(//home/luna/Desktop/ATLAS/config/**)",
+      "Read(//home/luna/.ssh/**)",
+      "Read(//home/luna/.claude/**)",
+      "Read(//home/luna/.config/gh/**)",
       "Bash",
       "mcp__claude_ai_Gmail__delete_draft",
       "mcp__claude_ai_Gmail__delete_label",

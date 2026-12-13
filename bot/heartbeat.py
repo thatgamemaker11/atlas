@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a scheduled ATLAS job (heartbeat) and push the result to Telegram.
 
-Usage: heartbeat.py <job>      e.g. heartbeat.py scholarships
+Usage: heartbeat.py <job>      e.g. heartbeat.py morning-brief
 
 Each job's instructions live in workspace/jobs/<job>.md (editable without
 touching code). Each job gets its own minimal tool set below. A job whose
@@ -30,6 +30,7 @@ _READ_SUFFIXES = ("search_threads", "get_thread", "get_message", "list_labels",
 GOOGLE_READ = [t for t in core.GOOGLE_ALLOWED if t.split("__")[-1] in _READ_SUFFIXES]
 UTAH = ZoneInfo("America/Denver")
 CANVAS_CHANGES = W / "canvas" / "changes.md"  # written by canvas_sync.py
+SCHOLAR_BRIEF = W / "scholarships" / "brief.md"  # written by scholar.py
 
 
 def scoped(paths):
@@ -37,22 +38,14 @@ def scoped(paths):
 
 
 JOBS = {
-    # Reads the open web, so it gets NO connectors, no shell, and can only
-    # write its own files: a malicious page has nothing to abuse.
-    "scholarships": {
-        "tools": ["Read", "Glob", "Grep", "Edit", "Write", "WebSearch", "WebFetch"],
-        "allowed": ["Read", "Glob", "Grep", "WebSearch", "WebFetch"]
-                   + scoped(["scholarships/**", "profile/summary.md", "profile/changelog.md"]),
-        "model": "sonnet",
-        "timeout": 45 * 60,
-        "attach": "scholarships/scholarships.md",
-    },
+    # (The weekly scholarship hunt moved to the separate scholar agent, bot/scholar.py, 2026-12-12.)
     # Reads email/calendar, so: read-only Google (no drafts), no web, no shell.
     "morning-brief": {
         "tools": ["Read", "Glob", "Grep", "ToolSearch"],
         "allowed": ["Read", "Glob", "Grep", "ToolSearch"] + GOOGLE_READ,
         "google": True,
         "canvas_changes": True,
+        "scholar_brief": True,
         "model": "sonnet",
         "timeout": 10 * 60,
     },
@@ -112,6 +105,7 @@ def main():
     if name not in JOBS:
         sys.exit(f"unknown job {name!r}; known: {', '.join(JOBS)}")
     changes_before = set(CANVAS_CHANGES.read_text().splitlines()) if CANVAS_CHANGES.exists() else set()
+    brief_before = set(SCHOLAR_BRIEF.read_text().splitlines()) if SCHOLAR_BRIEF.exists() else set()
     try:
         reply = run_job(name)
     except Exception as e:
@@ -122,11 +116,12 @@ def main():
         return
     attach = W / JOBS[name]["attach"] if JOBS[name].get("attach") else None
     core.log.info("heartbeat %s: delivered via %s", name, notify(reply, attach))
-    if JOBS[name].get("canvas_changes") and changes_before:
-        # Remove only the change lines that existed when the job started.
-        left = [l for l in CANVAS_CHANGES.read_text().splitlines() if l not in changes_before] \
-            if CANVAS_CHANGES.exists() else []
-        CANVAS_CHANGES.write_text("\n".join(left) + "\n") if left else CANVAS_CHANGES.unlink(missing_ok=True)
+    for flag, path, before in (("canvas_changes", CANVAS_CHANGES, changes_before),
+                               ("scholar_brief", SCHOLAR_BRIEF, brief_before)):
+        if JOBS[name].get(flag) and before:
+            # Remove only the lines that existed when the job started.
+            left = [l for l in path.read_text().splitlines() if l not in before] if path.exists() else []
+            path.write_text("\n".join(left) + "\n") if left else path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

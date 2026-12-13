@@ -1,11 +1,10 @@
 #!/bin/zsh
 # ATLAS: send Apple Reminders from this Mac to the ATLAS dashboard every 15 minutes.
 # Run on the Mac:  zsh install.sh
-# Needs: Homebrew, and the Mac able to reach ATLAS (e.g. Tailscale).
-# Point it at your ATLAS dashboard:  ATLAS_URL=http://<atlas-host>:8800 zsh install.sh Undo with:  zsh install.sh --uninstall
+# Needs: Homebrew, Tailscale connected. Undo with:  zsh install.sh --uninstall
 set -euo pipefail
 
-URL="${ATLAS_URL:-http://atlas.local:8800}/api/reminders/sync"
+URL="http://100.65.50.117:8800/api/reminders/sync"
 DIR="$HOME/.atlas"
 PLIST="$HOME/Library/LaunchAgents/com.atlas.reminders-sync.plist"
 LOG="$HOME/Library/Logs/atlas-reminders.log"
