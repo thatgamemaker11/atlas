@@ -583,8 +583,29 @@ def chat_session():
         return None
 
 
-def chat(text):
+CHAT_MAX_BODY = 8 * 1024 * 1024  # room for one screenshot (Notch sends a ~300 KB JPEG)
+
+
+def save_screenshot(b64):
+    """Store a screenshot from the Notch app in the inbox like a Telegram photo.
+    Returns the prompt prefix that tells ATLAS where it is."""
+    import base64
+    import media  # bot/media.py (on sys.path after chat_core())
+    data = base64.b64decode(b64, validate=True)
+    if data[:3] == b"\xff\xd8\xff":
+        name, mime = datetime.now().strftime("screenshot-%H%M%S.jpg"), "image/jpeg"
+    elif data[:8] == b"\x89PNG\r\n\x1a\n":
+        name, mime = datetime.now().strftime("screenshot-%H%M%S.png"), "image/png"
+    else:
+        raise ValueError("attachment is not a JPEG or PNG image")
+    path = media.readable(media.save(data, name, mime))
+    return media.note([path]) + "(It's a screenshot of Nate's MacBook screen, sent from the Notch app.)\n\n"
+
+
+def chat(text, screenshot=None):
     core = chat_core()
+    if screenshot:
+        text = save_screenshot(screenshot) + (text or "(No message, just the screenshot.)")
     model = None
     if text.lower().startswith("/opus"):
         model, text = "opus", text[5:].strip() or "Hi"
@@ -706,18 +727,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def chat(self, body):
         text = str(body.get("text", "")).strip()[:8000]
+        shot = body.get("screenshot") or None
+        if shot is not None and not isinstance(shot, str):
+            return self.send(400, {"error": "bad screenshot"})
         if body.get("new"):
             CHAT_STATE.unlink(missing_ok=True)
             if not text:
                 return self.send(200, {"ok": True, "reply": ""})
-        if not text:
+        if not text and not shot:
             return self.send(400, {"error": "empty message"})
         if text.lower().startswith("/admin"):
             return self.send(403, {"error": "Admin mode only works from Telegram or iMessage."})
         if not _CHAT_LOCK.acquire(blocking=False):
             return self.send(409, {"error": "ATLAS is still working on your last message."})
         try:
-            return self.send(200, {"ok": True, "reply": chat(text)})
+            return self.send(200, {"ok": True, "reply": chat(text, shot)})
         except subprocess.TimeoutExpired:
             return self.send(504, {"error": "That took too long, so I stopped it."})
         except Exception as e:
@@ -729,7 +753,12 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == "/api/reminders/sync":
             return self.reminders_sync()
-        length = min(int(self.headers.get("Content-Length") or 0), 10000)
+        if url.path == "/api/chat" and (not self.authed() or self.headers.get("X-Atlas") != "1"):
+            return self.send(401, {"error": "login required"})  # before reading a large body
+        cap = CHAT_MAX_BODY if url.path == "/api/chat" else 10000
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > cap:
+            return self.send(413, {"error": "too big"})
         try:
             body = json.loads(self.rfile.read(length) or b"{}")
         except json.JSONDecodeError:
